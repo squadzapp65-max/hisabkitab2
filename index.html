@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desi Hisab-Kitab | Daily Expense Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --dark: #1e272e;
+            --light: #f1f2f6;
+            --accent: #ff4757;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background: var(--light); color: var(--dark); padding-bottom: 100px; }
+
+        /* Header */
+        header { background: var(--dark); color: white; padding: 25px 20px; text-align: center; border-radius: 0 0 30px 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .total-box { margin-top: 15px; }
+        .total-amount { font-size: 32px; font-weight: bold; color: var(--primary); }
+
+        /* Input Card */
+        .container { padding: 20px; max-width: 500px; margin: auto; }
+        .input-card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-top: -30px; }
+        
+        .input-group { margin-bottom: 15px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px; }
+
+        /* Voice Button */
+        .mic-section { text-align: center; margin: 20px 0; }
+        .btn-mic { 
+            background: var(--accent); color: white; width: 70px; height: 70px; 
+            border-radius: 50%; border: none; font-size: 28px; cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+            transition: 0.3s;
+        }
+        .btn-mic.listening { animation: pulse 1.5s infinite; background: #ff6b81; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 15px rgba(255, 71, 87, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+        }
+
+        /* History List */
+        .history { margin-top: 30px; }
+        .history-item { 
+            background: white; padding: 15px; border-radius: 15px; 
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px; border-left: 5px solid var(--primary);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .item-info h4 { font-size: 16px; text-transform: capitalize; }
+        .item-info small { color: #888; }
+        .item-price { font-weight: bold; color: var(--accent); }
+
+        .btn-save { background: var(--primary); color: white; width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; }
+
+        /* Bottom Status */
+        .status { font-size: 12px; text-align: center; margin-top: 10px; color: #666; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h3>Mera Hisab-Kitab</h3>
+        <div class="total-box">
+            <p>Total Kharcha (Is Mahine)</p>
+            <div class="total-amount">₹ <span id="totalDisplay">0</span></div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="input-card">
+            <div class="mic-section">
+                <button class="btn-mic" id="micBtn"><i class="fas fa-microphone"></i></button>
+                <p class="status" id="statusTxt">Mic dabayein aur bolein (e.g. "Doodh bees rupaye")</p>
+            </div>
+
+            <div class="input-group">
+                <input type="text" id="itemName" placeholder="Kya kharcha kiya? (e.g. Petrol)">
+            </div>
+            <div class="input-group">
+                <input type="number" id="itemPrice" placeholder="Kitne rupaye? (e.g. 100)">
+            </div>
+            <button class="btn-save" onclick="addExpense()">Hisaab Save Karein</button>
+        </div>
+
+        <div class="history" id="historyList">
+            <h3 style="margin-bottom: 15px;">Recent Kharcha</h3>
+            </div>
+    </div>
+
+    <script>
+        let expenses = JSON.parse(localStorage.getItem('myExpenses')) || [];
+        const micBtn = document.getElementById('micBtn');
+        const statusTxt = document.getElementById('statusTxt');
+
+        // Voice Recognition Setup
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'hi-IN'; // Hindi support
+
+            micBtn.onclick = () => {
+                recognition.start();
+                micBtn.classList.add('listening');
+                statusTxt.innerText = "Sun raha hoon... bolein";
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                micBtn.classList.remove('listening');
+                processVoice(transcript);
+            };
+
+            recognition.onerror = () => {
+                micBtn.classList.remove('listening');
+                statusTxt.innerText = "Awaaz nahi aayi, phir koshish karein.";
+            };
+        }
+
+        function processVoice(text) {
+            statusTxt.innerText = "Aapne kaha: " + text;
+            // Simple logic to extract numbers and words
+            const amount = text.match(/\d+/);
+            const item = text.replace(/\d+/, '').replace('rupaye', '').replace('rupaye', '').trim();
+            
+            if(item) document.getElementById('itemName').value = item;
+            if(amount) document.getElementById('itemPrice').value = amount[0];
+        }
+
+        function addExpense() {
+            const name = document.getElementById('itemName').value;
+            const price = document.getElementById('itemPrice').value;
+
+            if(!name || !price) { alert("Please dono cheezein bharein!"); return; }
+
+            const expense = {
+                id: Date.now(),
+                name: name,
+                price: parseFloat(price),
+                date: new Date().toLocaleDateString('hi-IN')
+            };
+
+            expenses.unshift(expense);
+            localStorage.setItem('myExpenses', JSON.stringify(expenses));
+            
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemPrice').value = '';
+            statusTxt.innerText = "Hisaab save ho gaya!";
+            render();
+        }
+
+        function render() {
+            const list = document.getElementById('historyList');
+            const totalDisplay = document.getElementById('totalDisplay');
+            let total = 0;
+            
+            // Clear current list (keeping the header)
+            list.innerHTML = '<h3 style="margin-bottom: 15px;">Recent Kharcha</h3>';
+
+            expenses.forEach(ex => {
+                total += ex.price;
+                list.innerHTML += `
+                    <div class="history-item">
+                        <div class="item-info">
+                            <h4>${ex.name}</h4>
+                            <small>${ex.date}</small>
+                        </div>
+                        <div class="item-price">₹${ex.price}</div>
+                    </div>
+                `;
+            });
+            totalDisplay.innerText = total;
+        }
+
+        // Initial load
+        render();
+    </script>
+</body>
+</html>
